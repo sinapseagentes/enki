@@ -130,3 +130,18 @@ export const getBoards = async (userId?: string) => {
   const snapshot = await getDocs(q as any);
   return snapshot.docs.map(doc => ({ id: doc.id, ...(doc.data() as object) } as Board));
 };
+
+export const saveBoardSearch = async (boardId: string, search: any) => {
+  const boardRef = doc(db, BOARDS_COLLECTION, boardId);
+  await updateDoc(boardRef, {
+    savedSearches: arrayUnion(search)
+  });
+};
+
+export const deleteBoardSearch = async (boardId: string, searchId: string, searches: any[]) => {
+  const boardRef = doc(db, BOARDS_COLLECTION, boardId);
+  const updatedSearches = searches.filter(s => s.id !== searchId);
+  await updateDoc(boardRef, {
+    savedSearches: updatedSearches
+  });
+};

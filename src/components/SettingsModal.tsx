@@ -62,16 +62,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ onClose, board, ca
   };
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-white/10 animate-in fade-in zoom-in-95 duration-200 my-8 flex h-[600px]">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm modal-overlay">
+      <div className="modal-content animate-in zoom-in-95 duration-200 flex flex-col sm:flex-row !max-w-4xl h-full sm:h-[600px]">
         
-        <div className="w-1/4 border-r border-gray-100 dark:border-white/5 p-4 flex flex-col gap-2 bg-gray-50 dark:bg-slate-800/50">
-            <button onClick={() => setActiveTab("general")} className={`w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'general' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Geral</button>
-            <button onClick={() => setActiveTab("tags")} className={`w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'tags' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Etiquetas</button>
-            <button onClick={() => setActiveTab("members")} className={`w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'members' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Membros</button>
-            <button onClick={() => setActiveTab("fields")} className={`w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'fields' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Campos</button>
-            <button onClick={() => setActiveTab("sync")} className={`w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'sync' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Sincronização</button>
-            <button onClick={() => setActiveTab("data")} className={`w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'data' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Dados & Exportação</button>
+        <div className="w-full sm:w-1/4 border-b sm:border-b-0 sm:border-r border-gray-100 dark:border-white/5 p-4 flex flex-row sm:flex-col gap-2 bg-gray-50 dark:bg-slate-800/50 overflow-x-auto sm:overflow-y-auto shrink-0 custom-scrollbar">
+            <button onClick={() => setActiveTab("general")} className={`whitespace-nowrap sm:w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'general' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Geral</button>
+            <button onClick={() => setActiveTab("tags")} className={`whitespace-nowrap sm:w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'tags' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Etiquetas</button>
+            <button onClick={() => setActiveTab("members")} className={`whitespace-nowrap sm:w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'members' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Membros</button>
+            <button onClick={() => setActiveTab("fields")} className={`whitespace-nowrap sm:w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'fields' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Campos</button>
+            <button onClick={() => setActiveTab("sync")} className={`whitespace-nowrap sm:w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'sync' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Sincronização</button>
+            <button onClick={() => setActiveTab("data")} className={`whitespace-nowrap sm:w-full text-left px-3 py-2 rounded-lg text-sm font-bold transition-all ${activeTab === 'data' ? 'bg-blue-600 text-white shadow-md' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-slate-800'}`}>Dados</button>
         </div>
 
         <div className="flex-1 flex flex-col h-full">

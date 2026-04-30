@@ -12,6 +12,7 @@ import { useNotification } from "../contexts/NotificationContext";
 import { useTheme } from "../contexts/ThemeContext";
 import { updateStorageMetrics } from "../services/metricsService";
 import confetti from "canvas-confetti";
+import { FocusTimer } from "./FocusTimer";
 
 interface CardModalProps {
   card: Card;
@@ -59,6 +60,7 @@ export const CardModal = ({ card, board, boardMembers, onClose }: CardModalProps
   const [cardPermissions, setCardPermissions] = useState<{ [userId: string]: 'owner' | 'admin' | 'editor' | 'viewer' }>(card.permissions || {});
   const [showPermissions, setShowPermissions] = useState(false);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, any>>(card.customFieldValues || {});
+  const [showFocusTimer, setShowFocusTimer] = useState(false);
 
   const toggleTag = (tagId: string) => {
     setSelectedTagIds(prev => 
@@ -387,11 +389,11 @@ export const CardModal = ({ card, board, boardMembers, onClose }: CardModalProps
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-50 flex items-center justify-center modal-overlay bg-black/60 backdrop-blur-sm">
       {/* Click outside to close */}
       <div className="absolute inset-0" onClick={onClose}></div>
 
-      <div className="relative bg-theme-card rounded-xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-y-auto flex flex-col border border-theme">
+      <div className="relative modal-content border border-theme overflow-y-auto">
         {/* Card Cover */}
         {coverUrl ? (
           <div className="relative h-48 w-full group">
@@ -581,6 +583,35 @@ export const CardModal = ({ card, board, boardMembers, onClose }: CardModalProps
                   )}
                 </div>
               </div>
+
+              {showFocusTimer && (
+                <div className="animate-in zoom-in-95 duration-300">
+                  <div className="flex justify-between items-center mb-2">
+                    <h3 className="text-sm font-bold text-theme-main flex items-center gap-2">
+                      <svg className="w-5 h-5 text-amber-500" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" /></svg>
+                      {scribeMode ? "Ampulheta de Enki" : "Modo Foco"}
+                    </h3>
+                    <button onClick={() => setShowFocusTimer(false)} className="text-xs text-gray-400 hover:text-gray-600 underline">Fechar</button>
+                  </div>
+                  <FocusTimer 
+                    cardId={card.id!} 
+                    onSessionComplete={async (duration) => {
+                      if (user && board?.id) {
+                        await logActivity({
+                          boardId: board.id,
+                          userId: user.uid,
+                          userName: user.displayName || "Usuário",
+                          type: "card_updated",
+                          details: { 
+                            cardTitle: card.title,
+                            change: `Completou sessão de foco de ${duration} minutos`
+                          }
+                        });
+                      }
+                    }}
+                  />
+                </div>
+              )}
 
               <div>
                 <h3 className="text-lg font-semibold text-theme-main mb-2 flex items-center gap-2">
@@ -958,6 +989,18 @@ export const CardModal = ({ card, board, boardMembers, onClose }: CardModalProps
 
               <div className="mt-4 pt-4 border-t border-gray-100 space-y-2">
                 <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-2">Ações</h4>
+                
+                <button 
+                  onClick={() => setShowFocusTimer(!showFocusTimer)}
+                  className={`w-full text-sm font-semibold py-2 px-4 rounded flex items-center gap-2 transition-all ${
+                    showFocusTimer 
+                      ? "bg-amber-100 text-amber-700 hover:bg-amber-200 border border-amber-200" 
+                      : "bg-gray-100 hover:bg-gray-200 text-gray-700"
+                  }`}
+                >
+                  <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm1-12a1 1 0 10-2 0v4a1 1 0 00.293.707l2.828 2.829a1 1 0 101.415-1.415L11 9.586V6z" clipRule="evenodd" /></svg>
+                  {scribeMode ? "Modo Meditação" : "Modo Foco"}
+                </button>
                 
                 {/* Move Action */}
                 {!showMoveUI && !showCopyUI ? (

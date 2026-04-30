@@ -50,6 +50,17 @@ export interface Board {
   updatedAt: number;
   storageMetrics?: StorageMetrics; // Storage used by this board
   customFieldDefinitions?: CustomFieldDefinition[];
+  savedSearches?: SavedSearch[];
+}
+
+export interface SavedSearch {
+  id: string;
+  name: string;
+  searchTerm: string;
+  filterLabel: string | null;
+  filterTag: string | null;
+  filterMember: string | null;
+  filterDateStatus: string | null;
 }
 
 export interface List {
@@ -75,13 +86,14 @@ export interface Activity {
   boardId: string;
   userId: string;
   userName: string;
-  type: "card_created" | "card_moved" | "card_archived" | "list_created" | "list_archived" | "board_updated" | "comment_added";
+  type: "card_created" | "card_moved" | "card_archived" | "card_updated" | "list_created" | "list_archived" | "board_updated" | "comment_added";
   details: {
     cardTitle?: string;
     listTitle?: string;
     fromList?: string;
     toList?: string;
     text?: string;
+    change?: string;
   };
   createdAt: number;
 }

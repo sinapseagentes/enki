@@ -80,9 +80,9 @@ export const AutomationModal: React.FC<AutomationModalProps> = ({ boardId, onClo
   ];
 
   return (
-    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4 overflow-y-auto">
-      <div className="bg-white dark:bg-slate-900 w-full max-w-2xl rounded-2xl shadow-2xl overflow-hidden border border-gray-200 dark:border-white/10 my-8">
-        <div className={`p-6 border-b border-gray-100 dark:border-white/5 flex justify-between items-center ${scribeMode ? 'bg-amber-100/50 dark:bg-amber-900/40' : 'bg-gray-50 dark:bg-slate-800/50'}`}>
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm modal-overlay">
+      <div className="modal-content animate-in zoom-in-95 duration-200">
+        <div className={`p-6 border-b border-gray-100 dark:border-white/5 flex justify-between items-center shrink-0 ${scribeMode ? 'bg-amber-100/50 dark:bg-amber-900/40' : 'bg-gray-50 dark:bg-slate-800/50'}`}>
           <h2 className="text-xl font-bold text-gray-800 dark:text-white flex items-center gap-2">
             <span className="text-2xl">{scribeMode ? '📜' : '🤖'}</span>
             {scribeMode ? 'Decretos de Enki' : 'Automações'}
@@ -94,7 +94,7 @@ export const AutomationModal: React.FC<AutomationModalProps> = ({ boardId, onClo
           </button>
         </div>
 
-        <div className="p-6 space-y-8">
+        <div className="p-6 space-y-8 overflow-y-auto flex-1 custom-scrollbar">
           {/* Nouveau Decreto Form */}
           <section className={`p-4 rounded-xl border-2 border-dashed ${scribeMode ? 'border-amber-300 bg-amber-50/30' : 'border-blue-200 bg-blue-50/30'}`}>
             <h3 className="text-sm font-bold opacity-60 uppercase tracking-widest mb-4">

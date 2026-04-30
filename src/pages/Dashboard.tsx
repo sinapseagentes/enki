@@ -231,14 +231,14 @@ export const Dashboard = () => {
 
   return (
     <div 
-      className={`min-h-screen transition-all duration-500 ${
+      className={`min-h-dvh app-container transition-all duration-500 ${
         scribeMode 
           ? 'bg-theme-page text-theme-main' 
           : (theme === 'dark' ? 'bg-theme-page' : (isGradient ? `bg-gradient-to-br ${dashboardBg}` : 'bg-theme-page'))
       }`}
       style={!scribeMode && !isGradient && theme !== 'dark' && dashboardBg ? { backgroundColor: dashboardBg } : {}}
     >
-      <nav className={`relative z-50 ${
+      <nav className={`relative z-50 pt-[env(safe-area-inset-top)] ${
         scribeMode 
           ? 'bg-amber-900/60' 
           : (theme === 'dark' ? 'bg-slate-900/50' : 'bg-blue-600')

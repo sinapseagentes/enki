@@ -8,6 +8,7 @@ import { BoardPage } from "./pages/Board";
 import { Profile } from "./pages/Profile";
 import { AdminPanel } from "./pages/AdminPanel";
 import { PrivateRoute } from "./components/PrivateRoute";
+import { DebugOverlay } from "./components/DebugOverlay";
 
 function App() {
   return (
@@ -15,41 +16,44 @@ function App() {
       <ThemeProvider>
         <NotificationProvider>
           <Router>
-            <Routes>
-              <Route path="/login" element={<Login />} />
-              <Route 
-                path="/" 
-                element={
-                  <PrivateRoute>
-                    <Dashboard />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/admin" 
-                element={
-                  <PrivateRoute>
-                    <AdminPanel />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/profile/:uid" 
-                element={
-                  <PrivateRoute>
-                    <Profile />
-                  </PrivateRoute>
-                } 
-              />
-              <Route 
-                path="/board/:id" 
-                element={
-                  <PrivateRoute>
-                    <BoardPage />
-                  </PrivateRoute>
-                } 
-              />
-            </Routes>
+            <div className="min-h-dvh flex flex-col">
+              <Routes>
+                <Route path="/login" element={<Login />} />
+                <Route 
+                  path="/" 
+                  element={
+                    <PrivateRoute>
+                      <Dashboard />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/admin" 
+                  element={
+                    <PrivateRoute>
+                      <AdminPanel />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/profile/:uid" 
+                  element={
+                    <PrivateRoute>
+                      <Profile />
+                    </PrivateRoute>
+                  } 
+                />
+                <Route 
+                  path="/board/:id" 
+                  element={
+                    <PrivateRoute>
+                      <BoardPage />
+                    </PrivateRoute>
+                  } 
+                />
+              </Routes>
+            </div>
+            <DebugOverlay />
           </Router>
         </NotificationProvider>
       </ThemeProvider>

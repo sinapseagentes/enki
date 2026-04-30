@@ -20,7 +20,7 @@ import {
 } from "@dnd-kit/sortable";
 import { subscribeToLists, createList, updateListOrder } from "../services/listService";
 import { subscribeToCards, createCard, updateCard } from "../services/cardService";
-import { subscribeToBoard, getMembersProfile, updateBoardBackground } from "../services/boardService";
+import { subscribeToBoard, getMembersProfile, updateBoardBackground, saveBoardSearch, deleteBoardSearch } from "../services/boardService";
 import { logActivity } from "../services/activityService";
 import { subscribeToPresence, isUserOnline } from "../services/presenceService";
 import { useAuth } from "../contexts/AuthContext";
@@ -64,8 +64,11 @@ export const BoardPage = () => {
   const [filterTag, setFilterTag] = useState<string | null>(null);
   const [filterTagSearch, setFilterTagSearch] = useState("");
   const [showFilterTagDropdown, setShowFilterTagDropdown] = useState(false);
+  const [isSavingSearch, setIsSavingSearch] = useState(false);
+  const [newSearchName, setNewSearchName] = useState("");
   const [showFilterMenu, setShowFilterMenu] = useState(false);
   const [viewMode, setViewMode] = useState<'kanban' | 'table' | 'calendar'>('kanban');
+  const [showMobileMenu, setShowMobileMenu] = useState(false);
 
   useEffect(() => {
     if (!boardId) return;
@@ -151,6 +154,43 @@ export const BoardPage = () => {
     } else if (type === "card") {
       const card = cards.find((c) => c.id === active.id);
       if (card) setActiveDragCard(card);
+    }
+  };
+
+  const handleSaveSearch = async () => {
+    if (!newSearchName.trim() || !boardId) return;
+    const newSearch = {
+      id: Math.random().toString(36).substr(2, 9),
+      name: newSearchName,
+      searchTerm,
+      filterLabel,
+      filterTag,
+      filterMember,
+      filterDateStatus
+    };
+    try {
+      await saveBoardSearch(boardId, newSearch);
+      setNewSearchName("");
+      setIsSavingSearch(false);
+    } catch (e) {
+      console.error("Erro ao salvar busca:", e);
+    }
+  };
+
+  const applySavedSearch = (search: any) => {
+    setSearchTerm(search.searchTerm || "");
+    setFilterLabel(search.filterLabel);
+    setFilterTag(search.filterTag);
+    setFilterMember(search.filterMember);
+    setFilterDateStatus(search.filterDateStatus);
+  };
+
+  const handleDeleteSearch = async (searchId: string) => {
+    if (!boardId || !board?.savedSearches) return;
+    try {
+      await deleteBoardSearch(boardId, searchId, board.savedSearches);
+    } catch (e) {
+      console.error("Erro ao excluir busca:", e);
     }
   };
 
@@ -301,17 +341,17 @@ export const BoardPage = () => {
 
   return (
     <div 
-      className={`h-screen flex flex-col transition-all duration-500 ${
+      className={`min-h-dvh app-container flex flex-col transition-all duration-500 ${
         scribeMode 
           ? 'bg-theme-page text-theme-main' 
           : (theme === 'dark' ? 'bg-theme-page' : (isGradient ? `bg-gradient-to-br ${currentBg}` : ''))
       }`}
       style={!scribeMode && !isGradient && theme !== 'dark' ? { backgroundColor: currentBg } : {}}
     >
-      <nav className={`relative z-50 ${
+      <nav className={`relative z-50 pt-[env(safe-area-inset-top)] ${
         scribeMode 
-          ? 'bg-amber-900/40' 
-          : (theme === 'dark' ? 'bg-slate-900/50' : 'bg-black/20')
+          ? 'bg-theme-page' 
+          : (theme === 'dark' ? 'bg-slate-900/80' : 'bg-black/30')
       } backdrop-blur-md px-4 py-3 flex justify-between items-center text-white shrink-0 border-b border-white/10 shadow-lg`}>
         <div className="flex items-center gap-4">
           <button 
@@ -350,14 +390,14 @@ export const BoardPage = () => {
             </button>
           </div>
 
-          {/* Board Search Bar */}
-          <div className="relative group ml-2">
+          {/* Board Search Bar - Hidden on small mobile */}
+          <div className="relative group ml-2 hidden sm:block">
             <input 
               type="text"
-              placeholder={scribeMode ? "Buscar selos de argila..." : "Buscar cartões..."}
+              placeholder={scribeMode ? "Buscar selos..." : "Buscar..."}
               value={searchTerm}
               onChange={(e) => setSearchTerm(e.target.value)}
-              className="w-40 sm:w-64 bg-white/10 hover:bg-white/20 focus:bg-white text-white focus:text-gray-900 border border-white/20 focus:border-blue-500 rounded-lg pl-9 pr-3 py-1.5 transition-all outline-none text-sm placeholder-white/60 focus:placeholder-gray-400"
+              className="w-32 lg:w-64 bg-white/10 hover:bg-white/20 focus:bg-white text-white focus:text-gray-900 border border-white/20 focus:border-blue-500 rounded-lg pl-9 pr-3 py-1.5 transition-all outline-none text-sm placeholder-white/60 focus:placeholder-gray-400"
             />
             <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-white/60 group-focus-within:text-blue-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
@@ -526,6 +566,62 @@ export const BoardPage = () => {
                       </button>
                     </div>
                   </div>
+
+                  <hr className="border-gray-100 dark:border-white/5" />
+
+                  {/* Saved Searches Section */}
+                  <div>
+                    <div className="flex justify-between items-center mb-2">
+                      <span className="text-[10px] font-bold text-gray-400 uppercase">Buscas Salvas</span>
+                      {!isSavingSearch ? (
+                        <button 
+                          onClick={() => setIsSavingSearch(true)}
+                          className="text-[10px] text-blue-600 hover:underline font-bold"
+                        >
+                          Salvar Atual
+                        </button>
+                      ) : (
+                        <div className="flex items-center gap-1">
+                          <input 
+                            autoFocus
+                            value={newSearchName}
+                            onChange={e => setNewSearchName(e.target.value)}
+                            placeholder="Nome..."
+                            className="text-[10px] px-2 py-0.5 border border-gray-200 rounded"
+                            onKeyDown={e => e.key === 'Enter' && handleSaveSearch()}
+                          />
+                          <button onClick={handleSaveSearch} className="text-green-600">
+                            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" /></svg>
+                          </button>
+                          <button onClick={() => setIsSavingSearch(false)} className="text-red-600">
+                            <svg className="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fillRule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clipRule="evenodd" /></svg>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    
+                    <div className="space-y-1 max-h-32 overflow-y-auto">
+                      {board?.savedSearches?.map(search => (
+                        <div key={search.id} className="flex items-center justify-between group/search">
+                          <button 
+                            onClick={() => applySavedSearch(search)}
+                            className="text-[10px] text-gray-600 hover:text-blue-600 hover:bg-gray-50 px-2 py-1 rounded w-full text-left transition-all"
+                          >
+                            {search.name}
+                          </button>
+                          <button 
+                            onClick={() => handleDeleteSearch(search.id)}
+                            className="opacity-0 group-hover/search:opacity-100 text-red-400 hover:text-red-600 p-1"
+                          >
+                            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+                          </button>
+                        </div>
+                      ))}
+                      {(!board?.savedSearches || board.savedSearches.length === 0) && (
+                        <p className="text-[9px] text-gray-400 italic text-center py-2">Nenhuma busca salva</p>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
@@ -554,68 +650,153 @@ export const BoardPage = () => {
                       {member.displayName?.charAt(0) || "?"}
                     </div>
                   )}
-                  <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border border-white/50 ${online ? 'bg-green-500' : 'bg-gray-400'}`} />
+                    <div className={`absolute bottom-0 right-0 w-2.5 h-2.5 rounded-full border border-white/50 ${online ? 'bg-green-500' : 'bg-gray-400'}`} />
                 </div>
               );
             })}
           </div>
-        </div>
 
-        <div className="flex items-center gap-3">
-          <button 
-            onClick={() => setShowAutomationModal(true)}
-            className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all shadow-lg active-shrink ${
-              scribeMode 
-                ? "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-900/40" 
-                : "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/40"
-            }`}
-            title={scribeMode ? "Vontade de Enki" : "Automações"}
-          >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
-            </svg>
-            <span className="hidden md:inline">{scribeMode ? "Vontade de Enki" : "Automações"}</span>
-          </button>
-
-          <button 
-            onClick={() => setShowSettings(true)}
-            className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-all active-shrink"
-            title="Configurações"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
-            </svg>
-          </button>
-          
-          <button 
-            onClick={() => { setCommandCenterTab("notifications"); setShowCommandCenter(true); }}
-            className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-all relative active-shrink"
-            title={scribeMode ? "Decretos" : "Notificações"}
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
-          </button>
-
-          <button 
-            onClick={() => { setCommandCenterTab("activities"); setShowCommandCenter(true); }}
-            className={`p-2 rounded-full transition-all active-shrink ${showCommandCenter && commandCenterTab === 'activities' ? "bg-white text-blue-600" : "text-white/80 hover:text-white hover:bg-white/10"}`}
-            title="Histórico de Atividades"
-          >
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
-          </button>
-
-          <div className="relative">
+          <div className="flex items-center gap-3">
             <button 
-              onClick={() => setShowBgMenu(!showBgMenu)}
-              className={`p-2 rounded-full transition-all ${showBgMenu ? "bg-white text-blue-600" : "text-white/80 hover:text-white hover:bg-white/10"}`}
-              title="Mudar Fundo"
+              onClick={() => setShowAutomationModal(true)}
+              className={`flex items-center gap-2 px-3 py-1.5 rounded-lg text-sm font-bold transition-all shadow-lg active-shrink ${
+                scribeMode 
+                  ? "bg-amber-600 hover:bg-amber-700 text-white shadow-amber-900/40" 
+                  : "bg-blue-600 hover:bg-blue-700 text-white shadow-blue-500/40"
+              }`}
+              title={scribeMode ? "Vontade de Enki" : "Automações"}
             >
-              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+              <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 10V3L4 14h7v7l9-11h-7z" />
+              </svg>
+              <span className="hidden md:inline">{scribeMode ? "Vontade de Enki" : "Automações"}</span>
             </button>
 
+            <button 
+              onClick={() => setShowSettings(true)}
+              className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-all active-shrink hidden sm:block"
+              title="Configurações"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+            </button>
+            
+            <button 
+              onClick={() => { setCommandCenterTab("notifications"); setShowCommandCenter(true); }}
+              className="p-2 text-white/80 hover:text-white hover:bg-white/10 rounded-full transition-all relative active-shrink"
+              title={scribeMode ? "Decretos" : "Notificações"}
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9" /></svg>
+            </button>
+
+            <button 
+              onClick={() => { setCommandCenterTab("activities"); setShowCommandCenter(true); }}
+              className={`p-2 rounded-full transition-all active-shrink hidden sm:block ${showCommandCenter && commandCenterTab === 'activities' ? "bg-white text-blue-600" : "text-white/80 hover:text-white hover:bg-white/10"}`}
+              title="Histórico de Atividades"
+            >
+              <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+            </button>
+
+            {/* More Menu for Mobile */}
+            <div className="relative block sm:hidden">
+              <button 
+                onClick={() => setShowMobileMenu(!showMobileMenu)}
+                className={`p-2 rounded-full transition-all ${showMobileMenu ? "bg-white text-blue-600" : "text-white/80 hover:text-white hover:bg-white/10"}`}
+              >
+                <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
+              </button>
+
+              {showMobileMenu && (
+                <div className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-2xl border border-gray-100 z-[110] p-2 animate-in fade-in zoom-in-95 duration-200 text-gray-800">
+                  <button 
+                    onClick={() => { setShowSettings(true); setShowMobileMenu(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-gray-50 rounded-lg transition-colors"
+                  >
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z" /><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /></svg>
+                    Configurações
+                  </button>
+                  <button 
+                    onClick={() => { setCommandCenterTab("activities"); setShowCommandCenter(true); setShowMobileMenu(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-gray-50 rounded-lg transition-colors"
+                  >
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    Atividades
+                  </button>
+                  <button 
+                    onClick={() => { setShowBgMenu(true); setShowMobileMenu(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-gray-50 rounded-lg transition-colors"
+                  >
+                    <svg className="w-5 h-5 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" /></svg>
+                    Plano de Fundo
+                  </button>
+                  <button 
+                    onClick={() => { setIsInviting(true); setShowMobileMenu(false); }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm hover:bg-gray-50 rounded-lg transition-colors text-blue-600 font-bold"
+                  >
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z" /></svg>
+                    {scribeMode ? "Convocar" : "Convidar"}
+                  </button>
+                </div>
+              )}
+            </div>
+
+            <button 
+              onClick={() => setIsInviting(true)}
+              className="bg-white/10 hover:bg-white/20 text-white text-sm font-semibold px-4 py-1.5 rounded-md flex items-center gap-2 transition-all hidden sm:flex"
+            >
+              {scribeMode ? "Convocar" : "Convidar"}
+            </button>
+          </div>
+
+          {/* Global BG Menu for Mobile */}
+          {showBgMenu && (
+            <div className="fixed inset-0 z-[200] sm:hidden flex items-end justify-center bg-black/40 backdrop-blur-sm" onClick={() => setShowBgMenu(false)}>
+              <div className="bg-white w-full rounded-t-3xl p-6 animate-in slide-in-from-bottom duration-300 text-gray-800" onClick={e => e.stopPropagation()}>
+                <div className="flex justify-between items-center mb-6">
+                  <h4 className="font-bold text-lg">Personalizar Fundo</h4>
+                  <button onClick={() => setShowBgMenu(false)} className="p-2 bg-gray-100 rounded-full">
+                    <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" /></svg>
+                  </button>
+                </div>
+                
+                <div className="space-y-6 max-h-[60vh] overflow-y-auto pb-10">
+                  <div>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase mb-3 block tracking-widest">Gradientes Premium</span>
+                    <div className="grid grid-cols-2 gap-3">
+                      {GRADIENTS.map(g => (
+                        <button
+                          key={g.value}
+                          onClick={() => { updateBoardBackground(boardId!, g.value); setShowBgMenu(false); }}
+                          className={`h-16 rounded-xl bg-gradient-to-br ${g.value} border-4 ${board?.background === g.value ? 'border-blue-500 scale-95' : 'border-transparent shadow-sm'}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-gray-400 uppercase mb-3 block tracking-widest">Cores Sólidas</span>
+                    <div className="grid grid-cols-4 gap-3">
+                      {COLORS.map(c => (
+                        <button
+                          key={c.value}
+                          onClick={() => { updateBoardBackground(boardId!, c.value); setShowBgMenu(false); }}
+                          className={`h-10 rounded-lg border-2 ${board?.background === c.value ? 'border-blue-500 scale-95' : 'border-transparent shadow-sm'}`}
+                          style={{ backgroundColor: c.value }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* Desktop BG Menu Dropdown */}
+          <div className="hidden sm:block">
             {showBgMenu && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 z-[100] p-4 animate-in fade-in zoom-in-95 duration-200">
-                <h4 className="text-gray-800 font-bold text-sm mb-3">Plano de Fundo</h4>
+              <div className="absolute right-4 mt-2 w-72 bg-white rounded-xl shadow-2xl border border-gray-100 z-[100] p-4 animate-in fade-in zoom-in-95 duration-200 text-gray-800">
+                <h4 className="font-bold text-sm mb-3">Plano de Fundo</h4>
                 <div className="space-y-4">
                   <div>
                     <span className="text-[10px] font-bold text-gray-400 uppercase mb-2 block">Gradientes Premium</span>
@@ -623,10 +804,7 @@ export const BoardPage = () => {
                       {GRADIENTS.map(g => (
                         <button
                           key={g.value}
-                          onClick={() => {
-                            updateBoardBackground(boardId!, g.value);
-                            setShowBgMenu(false);
-                          }}
+                          onClick={() => { updateBoardBackground(boardId!, g.value); setShowBgMenu(false); }}
                           className={`h-12 rounded-lg bg-gradient-to-br ${g.value} border-2 ${board?.background === g.value ? 'border-blue-500 scale-95' : 'border-transparent hover:scale-105'} transition-all`}
                           title={g.name}
                         />
@@ -639,10 +817,7 @@ export const BoardPage = () => {
                       {COLORS.map(c => (
                         <button
                           key={c.value}
-                          onClick={() => {
-                            updateBoardBackground(boardId!, c.value);
-                            setShowBgMenu(false);
-                          }}
+                          onClick={() => { updateBoardBackground(boardId!, c.value); setShowBgMenu(false); }}
                           className={`h-8 rounded-md border-2 ${board?.background === c.value ? 'border-blue-500 scale-95' : 'border-transparent hover:scale-110'} transition-all`}
                           style={{ backgroundColor: c.value }}
                           title={c.name}
@@ -654,13 +829,6 @@ export const BoardPage = () => {
               </div>
             )}
           </div>
-
-          <button 
-            onClick={() => setIsInviting(true)}
-            className="bg-white/10 hover:bg-white/20 text-white text-sm font-semibold px-4 py-1.5 rounded-md flex items-center gap-2 transition-all"
-          >
-            {scribeMode ? "Convocar" : "Convidar"}
-          </button>
         </div>
       </nav>
 

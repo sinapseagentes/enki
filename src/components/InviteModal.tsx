@@ -60,9 +60,9 @@ export const InviteModal = ({ boardId, boardTitle, onClose }: InviteModalProps) 
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
+    <div className="fixed inset-0 z-[200] flex items-center justify-center bg-black/60 backdrop-blur-sm modal-overlay">
       <div className="absolute inset-0" onClick={onClose}></div>
-      <div className="relative bg-white rounded-xl shadow-2xl w-full max-w-md overflow-hidden">
+      <div className="modal-content animate-in zoom-in-95 duration-200">
         <div className="p-6">
           <div className="flex justify-between items-center mb-6">
             <h2 className="text-xl font-bold text-gray-800">Convidar Membro</h2>
